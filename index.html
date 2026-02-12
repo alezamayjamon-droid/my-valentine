@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>For You</title>
+  <style>
+    :root{
+      --bg1:#f5c7d7;
+      --bg2:#e9a9c4;
+      --text:#2a2a2a;
+      --muted:#6b6b6b;
+      --shadow: 0 18px 50px rgba(0,0,0,.18);
+      --shadow2: 0 10px 24px rgba(0,0,0,.12);
+      --radius: 22px;
+      --btn:#e8b2c8;
+      --btnText:#2a2a2a;
+      --heart:#d33b5a;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      min-height:100svh;
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(1200px 700px at 50% 25%, rgba(255,255,255,.35), transparent 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    .wrap{ width:min(420px, 92vw); position:relative; }
+    .stage{ width:100%; height:560px; position:relative; }
+
+    .confetti{
+      pointer-events:none;
+      position:absolute;
+      inset:-40px;
+      overflow:hidden;
+      opacity:0;
+      transition:opacity .25s ease;
+    }
+    .confetti.on{ opacity:1; }
+    .confetti i{
+      position:absolute;
+      width:10px;height:10px;
+      border-radius:3px;
+      opacity:.85;
+      animation: fall 1.8s linear infinite;
+    }
+    @keyframes fall{
+      0%{ transform: translateY(-60px) rotate(0deg); }
+      100%{ transform: translateY(620px) rotate(360deg); }
+    }
+
+    .envelope{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      transition: transform .6s cubic-bezier(.2,.9,.2,1), opacity .25s ease;
+      transform: translateY(0);
+      opacity:1;
+    }
+    .envelope.hidden{ transform: translateY(24px) scale(.98); opacity:0; pointer-events:none; }
+
+    .env-card{
+      width:240px; height:160px;
+      background:#f2efe7;
+      border-radius:16px;
+      box-shadow: var(--shadow2);
+      position:relative;
+      cursor:pointer;
+      border: 1px solid rgba(0,0,0,.08);
+      display:grid; place-items:center;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .env-card:before{
+      content:"";
+      position:absolute; inset:0;
+      border-radius:16px;
+      background:
+        linear-gradient(135deg, transparent 49%, rgba(0,0,0,.06) 50%, transparent 51%),
+        linear-gradient(225deg, transparent 49%, rgba(0,0,0,.06) 50%, transparent 51%);
+      opacity:.35;
+      pointer-events:none;
+    }
+    .env-flap{
+      position:absolute; left:0; right:0; top:0; height:60%;
+      background: linear-gradient(180deg, #eae4d7, #f2efe7);
+      clip-path: polygon(0 0, 100% 0, 50% 70%);
+      border-top-left-radius:16px;
+      border-top-right-radius:16px;
+      filter: drop-shadow(0 2px 0 rgba(0,0,0,.08));
+    }
+    .env-heart{
+      width:34px;height:34px;
+      background:var(--heart);
+      transform: rotate(45deg);
+      position:relative;
+      border-radius:8px;
+      box-shadow: 0 10px 18px rgba(211,59,90,.35);
+      z-index:2;
+    }
+    .env-heart:before, .env-heart:after{
+      content:"";
+      position:absolute;
+      width:34px;height:34px;
+      background:var(--heart);
+      border-radius:50%;
+    }
+    .env-heart:before{ left:-17px; top:0; }
+    .env-heart:after{ top:-17px; left:0; }
+
+    .card, .accepted{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      opacity:0;
+      transform: translateY(18px) scale(.98);
+      pointer-events:none;
+      transition: transform .6s cubic-bezier(.2,.9,.2,1), opacity .25s ease;
+    }
+    .card.on, .accepted.on{
+      opacity:1; transform: translateY(0) scale(1); pointer-events:auto;
+    }
+
+    .paper{
+      width:100%; height:100%;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.55));
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.35);
+      padding:22px 18px 16px;
+      position:relative;
+    }
+    .paper:before{
+      content:"";
+      position:absolute; inset:10px;
+      border-radius: calc(var(--radius) - 10px);
+      background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(245,241,242,.9));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.8);
+      pointer-events:none;
+    }
+
+    .content{
+      position:relative;
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-start;
+      gap:12px;
+    }
+
+    .title{
+      margin-top:12px;
+      font-size:22px;
+      font-weight:700;
+      text-align:center;
+      text-shadow: 0 2px 0 rgba(0,0,0,.06);
+    }
+
+    .puzzle{
+      width:270px;
+      height:210px;
+      border-radius:18px;
+      background: rgba(255,255,255,.9);
+      border:1px solid rgba(0,0,0,.08);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+      position:relative;
+      margin-top:6px;
+      display:grid;
+      place-items:center;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .puzzleBoard{
+      position:relative;
+      width:270px;
+      height:210px;
+      border-radius:18px;
+      overflow:hidden;
+    }
+
+    .piece{
+      position:absolute;
+      border-radius:12px;
+      border:2px solid rgba(255,255,255,.95);
+      background-size: 270px 210px;
+      background-repeat:no-repeat;
+      cursor:pointer;
+      transition: top .18s ease, left .18s ease, transform .08s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .piece:active{ transform: scale(.985); }
+    .piece.invalid{ animation: nudge .16s ease; }
+    @keyframes nudge{
+      0%{ transform: translateX(0); }
+      35%{ transform: translateX(-4px); }
+      70%{ transform: translateX(4px); }
+      100%{ transform: translateX(0); }
+    }
+
+    .hint{
+      font-size:12px;
+      color: rgba(0,0,0,.55);
+      margin-top:-4px;
+      text-align:center;
+      width:92%;
+    }
+
+    .msg{
+      margin-top:8px;
+      text-align:center;
+      color:var(--muted);
+      font-size:16px;
+      line-height:1.35;
+      width:90%;
+      display:none;
+    }
+    .msg strong{ color:var(--text); font-weight:700; }
+
+    .btn{
+      margin-top:6px;
+      border:0;
+      background: var(--btn);
+      color: var(--btnText);
+      padding:10px 26px;
+      border-radius: 999px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 10px 22px rgba(0,0,0,.14);
+      transition: transform .08s ease, opacity .2s ease;
+      opacity:.55;
+      pointer-events:none;
+    }
+    .btn.enabled{
+      opacity:1;
+      pointer-events:auto;
+    }
+    .btn:active{ transform: scale(.98); }
+
+    .accepted .paper{ padding:26px 18px 18px; }
+    .yay{ font-size:22px; font-weight:800; margin-top:6px; text-align:center; }
+
+    .media{
+      width: 320px;
+      max-width: 92%;
+      aspect-ratio: 16 / 10;
+      border-radius: 14px;
+      overflow:hidden;
+      border: 1px solid rgba(0,0,0,.08);
+      background: rgba(255,255,255,.9);
+      box-shadow: var(--shadow2);
+      margin-top:14px;
+      display:grid;
+      place-items:center;
+      position:relative;
+    }
+    .media img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+      background: rgba(255,255,255,.65);
+    }
+
+    .reset{
+      margin-top:14px;
+      font-size:13px;
+      color: rgba(0,0,0,.62);
+      cursor:pointer;
+      user-select:none;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+    }
+    .reset span{
+      width:18px;height:18px;
+      border-radius:50%;
+      border:1px solid rgba(0,0,0,.18);
+      display:grid;
+      place-items:center;
+      font-size:12px;
+      background: rgba(255,255,255,.7);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage">
+      <div class="confetti" id="confetti"></div>
+
+      <div class="envelope" id="envelope">
+        <div class="env-card" id="openBtn" title="Open">
+          <div class="env-flap" aria-hidden="true"></div>
+          <div class="env-heart" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="card" id="card">
+        <div class="paper">
+          <div class="content">
+            <div class="title" id="dearLine">Dear Ga...</div>
+
+            <div class="puzzle">
+              <div class="puzzleBoard" id="board"></div>
+            </div>
+
+            <div class="hint" id="hint">Solve the puzzle to reveal the message.</div>
+
+            <div class="msg" id="msgLine">
+              <div>...you complete me.</div>
+              <div><strong>Will you be my Valentine?</strong></div>
+            </div>
+
+            <button class="btn" id="yesBtn">Yes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="accepted" id="accepted">
+        <div class="paper">
+          <div class="content" style="justify-content:flex-start;">
+            <div class="yay">Yay, I love you!</div>
+            <div class="media">
+              <img id="finalGif" alt="Celebration GIF" />
+            </div>
+            <div class="reset" id="resetBtn"><span>↺</span> Reset</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+
+    // Customize here
+    const RECIPIENT_NAME = "Gail";
+    const PUZZLE_IMAGE_URL = "https://i.ibb.co/xttcpv1N/PUZZLE.jpg";
+    const GIF_URL = "https://media.tenor.com/9A9NQV3RzSQAAAAj/meow-hs-meow-flowers.gif";
+
+    // Puzzle settings
+    const PUZZLE_W = 270;
+    const PUZZLE_H = 210;
+    const N = 3;
+    const TILE_W = PUZZLE_W / N;
+    const TILE_H = PUZZLE_H / N;
+
+    // Empty tile is the TOP-RIGHT image piece (tile id 2)
+    const EMPTY_ID = 2;
+
+    const envelope = $("#envelope");
+    const card = $("#card");
+    const accepted = $("#accepted");
+    const dearLine = $("#dearLine");
+    const msgLine = $("#msgLine");
+    const hint = $("#hint");
+    const confetti = $("#confetti");
+    const board = $("#board");
+    const yesBtn = $("#yesBtn");
+    const finalGif = $("#finalGif");
+
+    dearLine.textContent = `Dear ${RECIPIENT_NAME}...`;
+    finalGif.src = GIF_URL;
+
+    let state = []; // positions -> tile ids (0..8). EMPTY_ID is hidden.
+
+    function makeConfetti(){
+      confetti.innerHTML = "";
+      const colors = ["#ff6b9a","#ffd36b","#6be0ff","#8d6bff","#6bff9c"];
+      for(let i=0;i<40;i++){
+        const c = document.createElement("i");
+        const size = 6 + Math.random()*10;
+        c.style.width = size + "px";
+        c.style.height = size + "px";
+        c.style.left = (Math.random()*100) + "%";
+        c.style.top = (-10 - Math.random()*80) + "px";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDuration = (1.2 + Math.random()*1.2) + "s";
+        c.style.animationDelay = (Math.random()*0.6) + "s";
+        confetti.appendChild(c);
+      }
+    }
+
+    function openCard(){
+      envelope.classList.add("hidden");
+      card.classList.add("on");
+    }
+
+    function accept(){
+      card.classList.remove("on");
+      accepted.classList.add("on");
+      makeConfetti();
+      confetti.classList.add("on");
+      setTimeout(()=> confetti.classList.remove("on"), 1800);
+    }
+
+    function resetAll(){
+      accepted.classList.remove("on");
+      card.classList.remove("on");
+      envelope.classList.remove("hidden");
+      confetti.classList.remove("on");
+      newEasyPuzzle();
+    }
+
+    function isSolved(){
+      for(let i=0;i<state.length;i++){
+        if(state[i] !== i) return false;
+      }
+      return true;
+    }
+
+    function emptyIndex(){
+      return state.indexOf(EMPTY_ID);
+    }
+
+    function neighborsOfEmpty(){
+      const e = emptyIndex();
+      const r = Math.floor(e / N), c = e % N;
+      const out = [];
+      if(r>0) out.push((r-1)*N + c);
+      if(r<N-1) out.push((r+1)*N + c);
+      if(c>0) out.push(r*N + (c-1));
+      if(c<N-1) out.push(r*N + (c+1));
+      return out;
+    }
+
+    function canMove(posIdx){
+      return neighborsOfEmpty().includes(posIdx);
+    }
+
+    function swapWithEmpty(posIdx){
+      const e = emptyIndex();
+      [state[e], state[posIdx]] = [state[posIdx], state[e]];
+    }
+
+    function lockUIUntilSolved(lock){
+      if(lock){
+        msgLine.style.display = "none";
+        yesBtn.classList.remove("enabled");
+        hint.textContent = "Solve the puzzle to reveal the message.";
+      }else{
+        msgLine.style.display = "block";
+        yesBtn.classList.add("enabled");
+        hint.textContent = "Puzzle solved. Tap Yes.";
+      }
+    }
+
+// Easy mode. Exactly 4 moves away from solved.
+function newEasyPuzzle(){
+  state = [...Array(9)].map((_,i)=>i);
+
+  let avoidUndo = null;
+  for(let k=0;k<4;k++){
+    const opts = neighborsOfEmpty().filter(p => p !== avoidUndo);
+    const pick = opts[Math.floor(Math.random()*opts.length)];
+    avoidUndo = emptyIndex();
+    swapWithEmpty(pick);
+  }
+
+  renderPuzzle();
+  lockUIUntilSolved(true);
+}
+
+    function renderPuzzle(){
+      board.innerHTML = "";
+
+      for(let pos=0; pos<9; pos++){
+        const tileId = state[pos];
+
+        if(tileId === EMPTY_ID) continue;
+
+        const piece = document.createElement("div");
+        piece.className = "piece";
+        piece.dataset.pos = String(pos);
+
+        const r = Math.floor(pos / N);
+        const c = pos % N;
+
+        piece.style.width = TILE_W + "px";
+        piece.style.height = TILE_H + "px";
+        piece.style.left = (c * TILE_W) + "px";
+        piece.style.top  = (r * TILE_H) + "px";
+
+        const tr = Math.floor(tileId / N);
+        const tc = tileId % N;
+
+        piece.style.backgroundImage = `url("${PUZZLE_IMAGE_URL}")`;
+        piece.style.backgroundSize = `${PUZZLE_W}px ${PUZZLE_H}px`;
+        piece.style.backgroundPosition = `${-(tc*TILE_W)}px ${-(tr*TILE_H)}px`;
+
+        piece.addEventListener("click", () => {
+          const p = Number(piece.dataset.pos);
+          if(canMove(p)){
+            swapWithEmpty(p);
+            renderPuzzle();
+            if(isSolved()) lockUIUntilSolved(false);
+          }else{
+            piece.classList.add("invalid");
+            setTimeout(()=>piece.classList.remove("invalid"), 180);
+          }
+        });
+
+        board.appendChild(piece);
+      }
+    }
+
+    $("#openBtn").addEventListener("click", openCard);
+    $("#yesBtn").addEventListener("click", accept);
+    $("#resetBtn").addEventListener("click", resetAll);
+
+    newEasyPuzzle();
+  </script>
+</body>
+</html>
